@@ -6,7 +6,7 @@
 
 Please report security vulnerabilities privately to:
 
-**Email:** emadgamer252@gmail.com
+**Email:** security@elilain.dev
 
 Include:
 - Description of the vulnerability

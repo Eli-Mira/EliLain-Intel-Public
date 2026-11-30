@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 
@@ -24,7 +24,7 @@ class ProviderReport(BaseReporter):
         """Generate markdown table report."""
         lines = [
             "# Free LLM API Tracker Report",
-            f"**Generated:** {datetime.utcnow().isoformat()}Z",
+            f"**Generated:** {datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')}",
             "",
             "## Providers",
             "",
@@ -77,7 +77,7 @@ class NewsReport(BaseReporter):
     
     def generate(self, items: list[Any], context: dict[str, Any]) -> str:
         """Generate markdown digest report."""
-        date = context.get("date", datetime.utcnow().strftime("%Y-%m-%d"))
+        date = context.get("date", datetime.now(timezone.utc).strftime("%Y-%m-%d"))
         
         lines = [
             f"# AI/Tech News Digest — {date}",
