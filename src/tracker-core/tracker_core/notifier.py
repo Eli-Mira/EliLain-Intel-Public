@@ -33,8 +33,8 @@ class FileNotifier(BaseNotifier):
     
     async def send(self, message: str) -> bool:
         """Write report to timestamped file."""
-        from datetime import datetime
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        from datetime import datetime, timezone
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         filename = self.output_dir / f"report_{timestamp}.md"
         
         try:

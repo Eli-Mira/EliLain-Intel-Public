@@ -1,125 +1,253 @@
-# Eli Lain — AI/Tech News Tracker
+<div align="center">
 
-> A standalone public AI/tool dashboard. Set `PUBLIC_REPORT_URL` to your own Cloudflare Pages production root before publishing; example domains in this repository are not operational deployments.
->
-> Hosted release acceptance is separate from local implementation; publishing remains opt-in.
->
-> **Licence:** the MIT Licence covers source code only, not third-party artwork. See
-> [`THIRD-PARTY-NOTICE.md`](THIRD-PARTY-NOTICE.md) before forking or redistributing.
+# EliLain Intel — AI/Tech News Tracker
 
-AI/Tech News Tracker — pulls latest developments from GitHub, Reddit, Hacker News, arXiv, and tech news sites.
+**Pulls, scores, and exports daily AI/tech developments from GitHub, Reddit, Hacker News, arXiv, and tech news sites into a single offline-first HTML report.**
 
-## How It Runs
+![License](https://img.shields.io/github/license/Eli-Mira/EliLain-Intel-Public)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![Tests](https://img.shields.io/github/actions/workflow/status/Eli-Mira/EliLain-Intel-Public/news-tracker-daily.yml?branch=main&label=tests)
 
-- **GitHub Actions** supports manual scans. The scheduled entry uses 10:00 in `Africa/Cairo`; publish and notification flags remain opt-in.
-- Fetches from GitHub releases, Reddit RSS, and tech news sources
-- Scores, summarizes, deduplicates
-- Generates an HTML report with the "lain" theme
-- Pushes notifications to configured channels
+[Quickstart](#quickstart) · [Architecture](#architecture) · [Features](#features) · [Commands](#commands) · [Testing](#testing) · [License](#license)
 
-## Notification Channels
+</div>
 
-| Channel | Setup |
-|---------|-------|
-| Discord | Bot token + channel ID |
-| Telegram | Bot token + chat ID |
-| Email | SMTP host/port/user/password |
-| WhatsApp | Via Hermes Gateway (optional) |
+---
 
-## Local Dev
+## Purpose
+
+A standalone tracker that fetches AI and tech news from multiple public sources, deduplicates and scores the results, and publishes a sanitized, self-contained HTML report. No external dependencies at runtime — the report works offline once generated.
+
+## Who This Is For
+
+- Engineers and researchers who want a daily snapshot of AI/tech developments without visiting five different sites
+- Teams that need an auditable, source-attributed feed for internal briefings
+- Anyone who wants a reproducible, open-source alternative to closed aggregator services
+
+---
+
+## Quickstart
 
 ```bash
+# 1. Clone and enter the repo
+git clone https://github.com/Eli-Mira/EliLain-Intel-Public.git
+cd EliLain-Intel-Public
+
+# 2. Create a virtual environment and install locked dependencies
 python -m venv .venv
-# Activate .venv using your platform's shell, then:
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-lock.txt
 python -m pip install -e ./src/tracker-core --no-deps
 python -m pip install -e . --no-deps
-```
 
-## Usage
+# 3. Copy the example environment file and fill in any credentials you want
+cp .env.example .env
+# Edit .env to add GITHUB_TOKEN, REDDIT_CLIENT_ID/SECRET, etc. (all optional)
 
-```bash
-# Public daily digest (no local provider database and no AI summarizer needed)
+# 4. Run the daily scan and produce the public HTML export
 python main.py daily --data-dir ./data --public-dir ./public
 python scripts/gate_daily_nonempty.py --data-dir ./data --public-dir ./public
 python scripts/verify_pages_report.py --public-dir ./public --preflight-only
 
-# Run full tracking cycle
-python main.py run
-
-# Generate report
-python main.py report
-
-# List recent news
-python main.py list --days 7
-
-# Quick run + report for today
-python main.py today
-
-# Use lain theme
-python main.py report --theme lain
+# 5. Open ./public/index.html in a browser — that's your report
 ```
 
-## Sources
+> **Note:** The daily command above produces a sanitized public export. For the full internal report with provider status and tool inventory, run `python main.py run` then `python main.py report`.
 
-- **GitHub**: Releases from tracked orgs (OpenAI, Anthropic, Google DeepMind, Meta AI, etc.)
-- **Reddit**: r/MachineLearning, r/LocalLLaMA, r/artificial, r/OpenAI, r/ChatGPT, r/GenerativeAI
-- **Hacker News**: AI/LLM related stories via Algolia API
-- **arXiv**: New papers in cs.AI, cs.CL, cs.LG, cs.CV, cs.NE
-- **RSS Feeds**: TechCrunch AI, The Verge AI, VentureBeat AI, company blogs
+---
 
-## Output
+## Architecture
 
-- Routine internal HTML replaces `reports/latest.html`; sanitized public HTML replaces `public/index.html`.
-- Current deduplicated discovery state and bounded first-seen/fingerprint metadata live in `data/intel_state.json`; the working news SQLite database and cooldowns are preserved.
-- Public notifications are hosted-link-first by default. An HTML attachment is secondary and explicit (`PUBLIC_REPORT_ATTACHMENT=true` or `scripts/publish_report.py --attach-html`).
-- Restart/partial-failure receipts are mode-bound and capped; no exactly-once guarantee or automatic send retry.
-- Existing archives are not deleted. `python scripts/cleanup_local_outputs.py --dry-run --json` lists exact candidates/exclusions for separate approval.
+```mermaid
+flowchart LR
+    subgraph Sources["External Sources"]
+        GH["GitHub Releases"]
+        RD["Reddit RSS"]
+        HN["Hacker News / Algolia"]
+        AX["arXiv API"]
+        RSS["Tech News RSS"]
+    end
 
-See [public publishing](docs/public-publishing.md) for environment variables, deployment verification, delivery receipts and retention boundaries.
+    subgraph Pipeline["Collection Pipeline"]
+        AD["Adapters<br/>(per source)"]
+        DF["Dedup &<br/>Relevance Filter"]
+        SM["Summarizer<br/>(optional, opt-in)"]
+        SC["Scoring &<br/>Categorization"]
+    end
 
-## Portable Settings Fallback (Daily Sources)
+    subgraph Storage["Local State"]
+        SQ["SQLite<br/>(news.db)"]
+        IS["Intel State<br/>(intel_state.json)"]
+        HL["Health Tracker<br/>(health.json)"]
+    end
 
-The system includes built-in portable defaults for the four daily-source adapters, used automatically when no `config/sources.json` is present or valid:
+    subgraph Output["Report Generation"]
+        RP["HTML Reporter<br/>(Lain theme)"]
+        PUB["Public Export<br/>(public/index.html)"]
+        INT["Internal Report<br/>(reports/latest.html)"]
+    end
 
-| Source ID | Name | Adapter | Endpoint |
-|-----------|------|---------|----------|
-| `openrouter-models` | OpenRouter Models | catalog | `https://openrouter.ai/api/v1/models` |
-| `github-trending` | GitHub Trending | github | `https://github.com/trending?since=daily` |
-| `skills-hot` | Skills Hot | skills | `https://skills.sh/trending` |
-| `unorouter-pricing` | UnoRouter Pricing | catalog | `https://api.unorouter.com/api/pricing/catalog` |
+    GH --> AD
+    RD --> AD
+    HN --> AD
+    AX --> AD
+    RSS --> AD
+    AD --> DF
+    DF --> SM
+    SM --> SC
+    SC --> SQ
+    SC --> IS
+    SC --> HL
+    SQ --> RP
+    IS --> RP
+    HL --> RP
+    RP --> PUB
+    RP --> INT
 
-**Fallback behavior:**
+    style Sources fill:#1a1a1a,stroke:#d4a574
+    style Pipeline fill:#0a0a0a,stroke:#d4a574
+    style Storage fill:#1a1a1a,stroke:#d4a574
+    style Output fill:#0a0a0a,stroke:#d4a574
+```
 
-The validator and the loader have separate contracts. Portable built-in defaults live only in the loader; the validator is schema-only.
+**Data flow:**
+1. Adapters fetch raw items from each source with individual timeouts and circuit breakers
+2. Deduplication removes exact-URL and near-duplicate-title items; relevance filter keeps AI/tech topics
+3. Optional summarizer runs only when explicitly enabled with valid credentials
+4. Scoring combines recency, source quality, free-tier availability, and topic match
+5. Results persist to SQLite (news), JSON (intel state), and health trackers
+6. HTML reporter renders two outputs: a full internal report and a sanitized public export
 
-- `validate_settings({})` returns `sources: []` whenever `sources` is absent from the input dict (schema-only semantics). It never supplies the four portable defaults.
-- `default_settings(config_dir=None)`: auto-discovers `<project>/config/sources.json`, or loads the explicit `config_dir` passed in. A missing directory, missing file, malformed JSON, schema-invalid object, invalid root type, or invalid source entry all fall back to the four portable defaults with the unchanged default non-source policy. A valid file **overrides** the portable defaults exactly:
-  - Bare/legacy list of source objects — preserved verbatim; the four built-ins are **not** appended.
-  - Explicit `{"sources": []}` — disables all daily sources.
-  - All-disabled list — preserved exactly.
-  - Full object policy (all fields) — preserved exactly, not merged.
-  - Partial object without `sources` — `sources: []` plus the provided fields (`topics`, `max_items`, ...) and the original remaining defaults.
-- `load_settings(None)`, a missing file, or unreadable/malformed JSON **delegates to `default_settings()`**, which auto-discovers `<project>/config/sources.json`. A valid discovered configuration **wins**; otherwise the portable four-source defaults and the unchanged default non-source policy apply. A file that is syntactically valid but schema-invalid (wrong `schema_version`, bad `sources` shape, out-of-bounds values, unknown keys, invalid timezone) **raises** `ValueError` — schema validation is never silently bypassed.
-- Bare/legacy source lists (including `[]` and all-disabled lists) are accepted only by `default_settings()` when reading `sources.json`. A successfully parsed file passed directly to `load_settings()` must contain a full/partial object policy; a bare list raises `ValueError`. For object policies, provided fields win, missing non-source fields receive schema defaults, and absent `sources` validates to `[]`; only the loader's fallback supplies the four portable sources.
-- Each call to `default_settings()` returns fresh copies — no shared mutable state; mutating one result does not affect another.
-- Broader catalog/provider/local-FreeLLMAPI/news/discovery systems are separate and not covered by these four daily adapters
+---
 
-## Secrets
+## Features
 
-Credentials are stored in `.env` (local) and GitHub Secrets (Actions). See `.env.example` for required variables.
+| Capability | Description |
+|------------|-------------|
+| **Multi-source collection** | GitHub releases, Reddit (r/MachineLearning, r/LocalLLaMA, r/artificial, r/OpenAI, r/ChatGPT, r/GenerativeAI), Hacker News via Algolia, arXiv (cs.AI, cs.CL, cs.LG, cs.CV, cs.NE), RSS feeds from TechCrunch AI, The Verge AI, VentureBeat AI, company blogs |
+| **Circuit breakers** | Per-source failure tracking with cooldown; unhealthy sources skip automatically |
+| **Deduplication** | Exact URL match + fuzzy title similarity; preserves highest-scored variant |
+| **Relevance filter** | Keyword-based; configurable allowlist/blocklist |
+| **Scoring model** | Recency, source reliability, free-tier availability, topic match — all weights documented in code |
+| **Optional AI summaries** | Requires three env vars + `--enable-ai-summary` flag; zero requests by default |
+| **Provider tracking** | Free LLM provider status (Cloudflare, Groq, Cohere, Mistral, Google, Zhipu, HF, OpenRouter, NVIDIA, Cerebras) with probe evidence |
+| **Tool discovery** | GitHub trending, OpenRouter models, Skills.sh, UnoRouter pricing — merged into intel state |
+| **Two report themes** | `default` (clean) and `lain` (dark, amber-gold accent) |
+| **Public export** | Single self-contained `index.html` with no external dependencies, sanitized for public hosting |
+| **Notification channels** | Telegram, Discord, email (SMTP), file — all opt-in via env vars |
+| **GitHub Actions workflow** | Scheduled daily at 10:00 Africa/Cairo; manual dispatch with publish gate |
 
-This repository is an allowlisted source release with fresh Git history. Operator configuration, state, logs, credentials and private development/evidence history are not distributed. Project-fit profiles and test identities are generic examples, not an operator's portfolio or live provider configuration.
+---
 
-## Verification
+## Commands
+
+All commands run via `python main.py <action>`:
+
+| Action | Purpose | Key Flags |
+|--------|---------|-----------|
+| `daily` | Run the daily intel scan and write `public/index.html` | `--data-dir`, `--public-dir` |
+| `run` | Full news tracking cycle (fetch → process → store) | `--date`, `--data-dir` |
+| `report` | Generate internal HTML report from stored data | `--date`, `--theme`, `--reports-dir` |
+| `list` | Print recent news items to console | `--days` |
+| `today` | Run cycle + generate report for today | — |
+| `health` | Show per-source health table | — |
+| `summary` | Weekly category breakdown | `--weeks` |
+| `providers` | Load and display free LLM provider status | `--freellmapi-db`, `--freellmapi-url` |
+| `probe` | Probe all enabled providers and update status | — |
+| `discover` | Refresh model/provider/skill/tool inventory | — |
+| `audit` | Full audit: load providers → probe → discover → report | — |
+| `export-public` | Build sanitized public export from saved state only | `--data-dir`, `--public-dir` |
+| `publish` | Export + verify Pages deployment + notify (opt-in) | `--public-dir`, `--no-export` |
+
+**Common options:**
+- `--data-dir ./data` — where SQLite, JSON state, and health files live
+- `--reports-dir ./reports` — where internal HTML reports are written
+- `--public-dir ./public` — where the sanitized `index.html` lands
+- `--theme lain|default` — report theme (default: lain)
+- `--freellmapi-db`, `--freellmapi-url` — local provider DB and service URL
+- `--enable-ai-summary` — explicitly allow summarizer requests (requires `SUMMARIZER_API_KEY`, `SUMMARIZER_MODEL`, `SUMMARIZER_API_URL` in env)
+
+**Utility scripts (run directly):**
+```bash
+# Gate: fail if public export is empty or malformed
+python scripts/gate_daily_nonempty.py --data-dir ./data --public-dir ./public
+
+# Preflight: verify public export structure before deploy
+python scripts/verify_pages_report.py --public-dir ./public --preflight-only
+
+# Full verification against live Pages URL (requires PUBLIC_REPORT_URL)
+python scripts/verify_pages_report.py --public-dir ./public
+```
+
+---
+
+## Testing
 
 ```bash
-python -m playwright install --with-deps chromium
+# Install Playwright Chromium (required for browser tests)
+python -m playwright install chromium
+
+# Run unit and integration tests (excludes browser tests)
+python -m pytest tests -q --ignore=tests/test_public_dashboard.py --ignore=tests/test_release_decision_first.py
+
+# Run all tests including browser tests (requires Chromium)
 python -m pytest tests -q
-python -m pytest tests/test_daily_producer_pipeline.py -q
+
+# Run a specific test module
+python -m pytest tests/test_daily_automation.py -v
 ```
 
-Generate `public/index.html` first: the browser/consumer controls require a real current export. Do not substitute an empty fixture for a live-source acceptance run.
+**Test layout:**
+- `tests/test_*_automation.py` — daily pipeline integration
+- `tests/test_*_sources.py` — adapter fetching and verification
+- `tests/test_*_digest.py` — scoring, gating, sanitization
+- `tests/test_intel_*.py` — intel state, tools, decisions, recommendations
+- `tests/test_provider_*.py` — free LLM provider tracking
+- `tests/test_release_*.py` — public export contracts and Pages deployment
+- `tests/test_*_browser*.py`, `tests/test_*_dashboard*.py` — Playwright browser verification
+
+---
+
+## Configuration
+
+Environment variables (see `.env.example`):
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `GITHUB_TOKEN` | No | Higher GitHub API rate limits |
+| `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` | No | PRAW access (falls back to RSS if absent) |
+| `YOUTUBE_API_KEY` | No | YouTube Data API v3 fallback |
+| `SUMMARIZER_API_KEY`, `SUMMARIZER_MODEL`, `SUMMARIZER_API_URL` | No | AI summaries (opt-in via `--enable-ai-summary`) |
+| `NOTIFICATION_CHANNEL` | No | `telegram`, `discord`, `email`, `file`, `none` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | No | Telegram notifications |
+| `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` | No | Discord notifications |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM`, `EMAIL_TO` | No | SMTP email notifications |
+| `PUBLIC_REPORT_URL` | No | Your Cloudflare Pages production root for hosted verification |
+| `PUBLIC_REPORT_ATTACHMENT` | No | `true` to attach HTML to notifications (default: `false`) |
+| `PRIVATE_REPOSITORIES` | No | Comma-separated owner/repo pairs excluded from exports |
+| `FREELLMAPI_DB_PATH`, `FREELLMAPI_URL` | No | Local provider DB and service URL |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PAGES_PROJECT` | No | Cloudflare Pages deployment (CI secrets) |
+
+**Settings file:** `config/sources.json` (optional) — overrides the four built-in daily adapters. See `docs/INTEL_V3_SOURCE_REGISTRY.md` for schema.
+
+---
+
+## Sanitization Guarantees
+
+The public export (`public/index.html`) enforces:
+- No private paths (`/home/...`, `C:\Users\...`, `/tmp/...`, `/var/log/...`, `/etc/...`, `/root/...`, `/usr/local/...`)
+- No secrets (API keys, tokens, passwords, connection strings)
+- No local file:// or javascript: URLs
+- No control characters or boilerplate filler text
+- Source URLs preserved only when they are public HTTPS
+- All claims traceable to a source line in the stored state
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for source code. Third-party artwork and fonts are not covered; see [THIRD-PARTY-NOTICE.md](THIRD-PARTY-NOTICE.md) before forking or redistributing.
 
 ---
 
