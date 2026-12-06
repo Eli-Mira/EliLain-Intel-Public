@@ -9,8 +9,12 @@ from zoneinfo import ZoneInfo
 
 logger = logging.getLogger(__name__)
 
+# Credential shapes only, never bare substrings: a TechCrunch slug containing
+# "risk-management-..." must not trip the sk- rule (live false positive,
+# 2026-12-06 loop audit), while a standalone sk- token with an opaque body
+# still matches. The negative lookbehind rejects sk- embedded in a word.
 _SECRET_RE = re.compile(
-    r'(?i)(api[_-]?key|sk-[A-Za-z0-9_-]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|'
+    r'(?i)(api[_-]?key|(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|'
     r'github_pat_[A-Za-z0-9_]{20,}|bearer\s+[A-Za-z0-9._~+/=-]{12,}|'
     r'password\s*[=:]?\s*\S+)'
 )
@@ -27,10 +31,25 @@ _GENERIC_WHY_RE = re.compile(
     r'related|trending|popular|top|best|recommended|see above|none|n/a|unknown|'
     r'placeholder|generic|vague|short|brief|minimal|none|not applicable)\s*$'
 )
-_APPROVED_DAILY_SOURCES = {'openrouter-models', 'github-trending', 'skills-hot', 'unorouter-pricing'}
+_APPROVED_DAILY_SOURCES = {
+    'openrouter-models', 'github-trending', 'skills-hot', 'unorouter-pricing',
+    # Batch 0 AI-news feeds (owner loop 2026-12-06). Keep in sync with
+    # report_delivery._is_valid_daily_source and source_registry ACTIVE rows.
+    'techcrunch-ai', 'theverge-ai', 'ars-technica-ai', 'wired-ai',
+    'mit-tech-review', 'platformer-news', 'simonwillison-atom',
+}
 _ALLOWED_URL_HOSTS = {
     'openrouter.ai', 'github.com', 'skills.sh', 'api.unorouter.com', 'unorouter.com',
     'api.github.com',  # bounded public license metadata lookup, uncredentialed
+    # Batch 0 AI-news article hosts (bare + www only; no wildcards, so
+    # lookalike hosts such as techcrunch.com.evil.example never match).
+    'techcrunch.com', 'www.techcrunch.com',
+    'theverge.com', 'www.theverge.com',
+    'arstechnica.com', 'www.arstechnica.com',
+    'wired.com', 'www.wired.com',
+    'technologyreview.com', 'www.technologyreview.com',
+    'platformer.news', 'www.platformer.news',
+    'simonwillison.net', 'www.simonwillison.net',
     'example.com', 'test.invalid',
 }
 
@@ -238,7 +257,7 @@ def build_digest(
     eligible.sort(key=lambda x: x[0], reverse=True)
 
     seen_ids: set[str] = set()
-    scored = []
+    ranked: list[tuple[int, dict[str, int], dict[str, Any]]] = []
     for score, breakdown, cand in eligible:
         # Dedup by canonical original-story URL only (per contract ruling)
         ident_key = cand.get('source_url', '')
@@ -246,6 +265,30 @@ def build_digest(
             rejected.append({'id': cand.get('id', ''), 'reason': 'duplicate source url'})
             continue
         seen_ids.add(ident_key)
+        ranked.append((score, breakdown, cand))
+
+    selected_tuples = ranked[:max_items]
+    # Lane guarantee (owner loop 2026-12-06): catalog candidates legitimately
+    # outscore editorial ones (free/API evidence bonuses), so a single global
+    # top-N can starve the news lane entirely even when dozens of news items
+    # pass every gate and the threshold (live probe: 58 news items scored
+    # 65+, zero selected). If no editorial item made the cut but an eligible
+    # editorial item exists, the best editorial item replaces the lowest
+    # selected item. Gates and the threshold itself are unchanged.
+    editorial_kinds = {"editorial_feed", "official_feed"}
+    if max_items > 0 and ranked and not any(
+        cand.get('evidence_kind') in editorial_kinds for _, _, cand in selected_tuples
+    ):
+        best_editorial = next(
+            (entry for entry in ranked if entry[2].get('evidence_kind') in editorial_kinds),
+            None,
+        )
+        if best_editorial is not None:
+            selected_tuples = selected_tuples[:-1] + [best_editorial]
+            selected_tuples.sort(key=lambda x: x[0], reverse=True)
+
+    scored = []
+    for score, breakdown, cand in selected_tuples:
         projected = {
             'id': _sanitize_text(cand.get('id', '')),
             'name': _sanitize_text(cand.get('name', '')),

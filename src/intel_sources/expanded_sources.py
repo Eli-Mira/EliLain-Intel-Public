@@ -139,6 +139,17 @@ def normalize_feed_entry(entry: dict[str, Any], source_id: str, source_name: str
             cand["date_kind"] = f"{key}_at"
             break
     cand["evidence_kind"] = "official_feed" if source_id.startswith(("official-", "arxiv-")) else "editorial_feed"
+    # Honest API evidence: fetch_official_feed actually consumed this
+    # machine-readable feed through the guarded GET path in this run, so the
+    # endpoint is available with the feed URL as evidence. This never claims
+    # a free-tier entitlement for the underlying service.
+    safe_feed_url = _safe_public_link(feed_url)
+    if safe_feed_url:
+        cand["api"] = {
+            "status": "available",
+            "detail": "Machine-readable feed consumed this run via guarded GET, no auth",
+            "evidence_url": safe_feed_url,
+        }
     return cand
 
 

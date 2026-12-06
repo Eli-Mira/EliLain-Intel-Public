@@ -3,6 +3,7 @@ import pytest
 
 from intel_sources.source_registry import (
     SOURCE_CATALOG,
+    _LIVE_PROBE_20261206,
     registry_entry,
     registry_sources,
     registry_summary,
@@ -28,11 +29,15 @@ def test_only_active_existing_sources_enabled():
 
 
 def test_portable_defaults_are_active_existing_and_ids_match():
-    active = {e["id"] for e in registry_sources() if e["status"] == "ACTIVE_EXISTING"
+    active_core = {e["id"] for e in registry_sources() if e["status"] == "ACTIVE_EXISTING"
               and e["family"] in ("provider-catalog", "trending", "skills-directory")}
+    active_all = {e["id"] for e in registry_sources() if e["status"] == "ACTIVE_EXISTING"}
     defaults = {s["id"] for s in _PORTABLE_DEFAULT_SOURCES}
-    assert defaults <= active
-    assert active >= {"openrouter-models", "github-trending", "skills-hot", "unorouter-pricing"}
+    # Batch 0 (owner loop 2026-12-06): portable defaults now also include
+    # editorial AI-news feeds, so the full default set must be ACTIVE_EXISTING
+    # rows, while the original catalog families keep their original members.
+    assert defaults <= active_all
+    assert active_core >= {"openrouter-models", "github-trending", "skills-hot", "unorouter-pricing"}
 
 
 def test_registry_sources_returns_fresh_copies():
@@ -99,6 +104,9 @@ def test_every_candidate_documents_access_and_provenance():
                                    "manual_reference", "permitted_html_research",
                                    "existing_adapter")
         # Research-guide rows are dated; reported-only rows say so honestly.
+        # Batch 0 live-probe rows (2026-12-06) are dated with that provenance
+        # instead of the not_revalidated marker.
         if entry["status"] in ("CANDIDATE", "PENDING_PERMISSION") and \
-                entry["last_checked"] != "2026-10-26":
+                entry["last_checked"] != "2026-10-26" and \
+                entry["check_provenance"] != _LIVE_PROBE_20261206:
             assert entry["last_checked"] == "not_revalidated", entry["id"]

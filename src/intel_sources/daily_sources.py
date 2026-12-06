@@ -65,6 +65,14 @@ _GITHUB_USER_AGENT = (
     "elilain-intel-crawler/1.0 (+https://elilain.ai; public-source research; no credentials)"
 )
 
+# Batch 0 AI-news feeds (owner loop 2026-12-06): free public RSS/Atom,
+# fetched through expanded_sources.fetch_official_feed over the same
+# guarded transport as the portable defaults.
+_NEWS_FEED_SOURCE_IDS = frozenset({
+    "techcrunch-ai", "theverge-ai", "ars-technica-ai", "wired-ai",
+    "mit-tech-review", "platformer-news", "simonwillison-atom",
+})
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -979,6 +987,19 @@ async def fetch_candidates(settings: dict[str, Any], now: datetime | None = None
         "skills-hot": _fetch_skills_hot,
         "unorouter-pricing": _fetch_unorouter,
     }
+    # Batch 0 AI-news feeds reuse the guarded generic feed adapter with the
+    # per-source config (id/name/url) from settings. Imported lazily:
+    # expanded_sources imports this module's _safe_get only inside its
+    # fetch function, so there is no import cycle at module load.
+    from .expanded_sources import fetch_official_feed as _fetch_official_feed
+
+    for _src in sources_cfg:
+        if _src.get("id") in _NEWS_FEED_SOURCE_IDS:
+            def _make_feed_adapter(src):
+                async def _feed_adapter(client, now_iso):
+                    return await _fetch_official_feed(client, src, now_iso)
+                return _feed_adapter
+            source_adapters[_src["id"]] = _make_feed_adapter(_src)
 
     # Build guarded client; tests may monkeypatch httpx.AsyncClient to inject mocks
     guarded = GuardedAsyncTransport(_default_resolver, trust_env=False)

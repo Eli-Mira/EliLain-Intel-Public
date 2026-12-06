@@ -180,8 +180,16 @@ class DeliveryResult:
 
 
 def _is_valid_daily_source(source_id: str) -> bool:
-    """Check if source_id belongs to approved daily source families."""
-    approved = {"openrouter-models", "github-trending", "skills-hot", "unorouter-pricing"}
+    """Check if source_id belongs to approved daily source families.
+
+    Keep in sync with daily_digest._APPROVED_DAILY_SOURCES (Batch 0 AI-news
+    feeds added by the 2026-12-06 owner loop).
+    """
+    approved = {
+        "openrouter-models", "github-trending", "skills-hot", "unorouter-pricing",
+        "techcrunch-ai", "theverge-ai", "ars-technica-ai", "wired-ai",
+        "mit-tech-review", "platformer-news", "simonwillison-atom",
+    }
     return source_id in approved
 
 

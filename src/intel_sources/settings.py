@@ -39,6 +39,15 @@ _PORTABLE_DEFAULT_SOURCES = (
     {"id": "github-trending", "name": "GitHub Trending", "adapter": "github", "enabled": True, "url": "https://github.com/trending?since=daily"},
     {"id": "skills-hot", "name": "Skills Hot", "adapter": "skills", "enabled": True, "url": "https://skills.sh/trending"},
     {"id": "unorouter-pricing", "name": "UnoRouter Pricing", "adapter": "catalog", "enabled": True, "url": "https://api.unorouter.com/api/pricing/catalog"},
+    # Batch 0 AI-news feeds (owner loop 2026-12-06): free public RSS/Atom,
+    # consumed through the guarded generic feed adapter in daily_sources.
+    {"id": "techcrunch-ai", "name": "TechCrunch AI", "adapter": "official_feed", "enabled": True, "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
+    {"id": "theverge-ai", "name": "The Verge", "adapter": "official_feed", "enabled": True, "url": "https://www.theverge.com/rss/index.xml"},
+    {"id": "ars-technica-ai", "name": "Ars Technica AI", "adapter": "official_feed", "enabled": True, "url": "https://arstechnica.com/ai/feed/"},
+    {"id": "wired-ai", "name": "Wired AI", "adapter": "official_feed", "enabled": True, "url": "https://www.wired.com/feed/tag/ai/latest/rss"},
+    {"id": "mit-tech-review", "name": "MIT Tech Review", "adapter": "official_feed", "enabled": True, "url": "https://www.technologyreview.com/feed/"},
+    {"id": "platformer-news", "name": "Platformer", "adapter": "official_feed", "enabled": True, "url": "https://www.platformer.news/feed"},
+    {"id": "simonwillison-atom", "name": "Simon Willison", "adapter": "official_feed", "enabled": True, "url": "https://simonwillison.net/atom/everything/"},
 )
 
 
@@ -255,6 +264,10 @@ def default_settings(config_dir: str | None = None) -> dict[str, Any]:
     # These translate the human selection intent into working defaults so that
     # high-quality records can reach min_score=60 without relaxing gates.
     defaults["topics"] = ["free-api", "models", "agents", "mcp", "skills", "devtools", "news"]
+    # Owner loop 2026-12-06: news priority raised 1 -> 5 so fresh, verified
+    # editorial items can reach the unchanged min_score=60 on recency +
+    # source-quality + topic + consumed-feed API evidence. Stale news
+    # (recency <= 10) still cannot pass; the threshold itself is unchanged.
     defaults["priorities"] = {
         "free-api": 5,
         "models": 4,
@@ -262,7 +275,7 @@ def default_settings(config_dir: str | None = None) -> dict[str, Any]:
         "mcp": 2,
         "skills": 2,
         "devtools": 1,
-        "news": 1,
+        "news": 5,
     }
 
     # Auto-discover config directory relative to project root if not provided
