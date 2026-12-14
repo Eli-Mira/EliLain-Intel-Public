@@ -134,6 +134,8 @@ footer{max-width:var(--max);margin:0 auto;padding:0 16px 36px;overflow-wrap:anyw
 .cmd-results{max-height:360px;overflow-y:auto;padding:8px}
 .cmd-row{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
 .cmd-row:hover,.cmd-row:focus-visible{background:var(--surface-soft)}
+.skill-cli-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);margin:0 0 14px;font-family:var(--mono);font-size:12.5px}
+.skill-cmd{font-family:var(--mono);font-size:11.5px;padding:6px 9px;border-radius:8px;background:var(--surface-soft);border:1px solid var(--border);overflow-x:auto;white-space:nowrap}
 
 @media(max-width:480px){.meta-bar{flex-direction:column;align-items:flex-start}}
 </style>
@@ -146,6 +148,7 @@ footer{max-width:var(--max);margin:0 auto;padding:0 16px 36px;overflow-wrap:anyw
     <nav class="nav-links" aria-label="Primary">
       <a href="#daily-digest" aria-current="page">Daily Digest</a>
       <a href="#discoveries">Discoveries</a>
+      <a href="#skill-finder">Skill Finder</a>
       <a href="#source-health">Source Health</a>
       <a href="#public-scope">Public Scope</a>
       <a href="#report-history">History</a>
@@ -261,6 +264,31 @@ footer{max-width:var(--max);margin:0 auto;padding:0 16px 36px;overflow-wrap:anyw
   </div>
 </section>
 
+<section id="skill-finder" aria-label="Skill Finder">
+  <div class="hero-head" style="margin:0 0 10px">
+    <h2 style="margin:0">Skill Finder <span class="muted">— skills.sh ecosystem</span></h2>
+    <span class="pill-tag rose">npx skills</span>
+  </div>
+  <div class="filters" role="search" aria-label="Find agent skills">
+    <input type="search" id="skill-search" placeholder="Find a skill (e.g. react, security, playwright, postgres, design)..." aria-controls="skill-list">
+  </div>
+  <div class="facet-rail" id="skill-cats" aria-label="Skill categories">
+    <button type="button" class="facet-chip" data-skill-cat="all" aria-pressed="true">All</button>
+    <button type="button" class="facet-chip" data-skill-cat="web" aria-pressed="false">Web Dev</button>
+    <button type="button" class="facet-chip" data-skill-cat="design" aria-pressed="false">Design</button>
+    <button type="button" class="facet-chip" data-skill-cat="security" aria-pressed="false">Security</button>
+    <button type="button" class="facet-chip" data-skill-cat="testing" aria-pressed="false">Testing</button>
+    <button type="button" class="facet-chip" data-skill-cat="backend" aria-pressed="false">Backend</button>
+    <button type="button" class="facet-chip" data-skill-cat="devops" aria-pressed="false">DevOps</button>
+  </div>
+  <div class="skill-cli-bar">
+    <code id="skill-find-cmd">npx skills find</code>
+    <button type="button" class="mini-btn" id="skill-copy-find">Copy CLI command</button>
+  </div>
+  <div id="skill-empty" class="empty" hidden>No matching skills in local index — copy the npx skills find command above or run npx skills init.</div>
+  <div class="grid" id="skill-list"></div>
+</section>
+
 <section id="source-health" aria-label="Source health">
   <h2>Source coverage health</h2>
   <div class="covers">
@@ -339,18 +367,21 @@ footer{max-width:var(--max);margin:0 auto;padding:0 16px 36px;overflow-wrap:anyw
     try { localStorage.setItem('elilain_digest_theme', next); } catch {}
   });
 
-  // One-click copy URL micro-interaction
-  document.addEventListener('click', async (ev) => {
-    const btn = ev.target.closest?.('[data-copy-url]');
-    if (!btn) return;
-    const url = btn.getAttribute('data-copy-url') || '';
-    if (!url) return;
+  // One-click copy URL or CLI command micro-interaction
+  const copyText = async (text, btn) => {
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(url);
-      const orig = btn.textContent;
-      btn.textContent = 'Copied';
-      setTimeout(() => { btn.textContent = orig; }, 1400);
+      await navigator.clipboard.writeText(text);
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      }
     } catch {}
+  };
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target.closest?.('[data-copy-url]');
+    if (btn) copyText(btn.getAttribute('data-copy-url') || '', btn);
   });
 
   // Progressive-disclosure slide-over detail drawer
@@ -387,7 +418,8 @@ footer{max-width:var(--max);margin:0 auto;padding:0 16px 36px;overflow-wrap:anyw
     });
     const link = document.createElement('a');
     link.className = 'original-source';
-    link.href = card.dataset.sourceUrl || '#';
+    const rawUrl = card.dataset.sourceUrl || '';
+    link.href = /^https?:\/\//i.test(rawUrl) ? rawUrl : '#daily-digest';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = 'Open verified original source';
@@ -464,6 +496,122 @@ footer{max-width:var(--max);margin:0 auto;padding:0 16px 36px;overflow-wrap:anyw
     });
   });
   apply();
+
+  // Skill Finder (Vercel find-skills / skills.sh pattern, 100% inline & offline-safe)
+  const skillList = document.getElementById('skill-list');
+  const skillSearch = document.getElementById('skill-search');
+  const skillEmpty = document.getElementById('skill-empty');
+  const skillFindCmd = document.getElementById('skill-find-cmd');
+  const skillCopyFind = document.getElementById('skill-copy-find');
+  const baseSkills = [
+    { name: 'Find Skills', spec: 'vercel-labs/skills@find-skills', cat: 'workflow', installs: '210K', trust: 'verified-official', summary: 'Discover and install agent skills from the open skills.sh ecosystem.', url: 'https://skills.sh/vercel-labs/skills/find-skills', tags: 'skills discover cli npx' },
+    { name: 'React Best Practices', spec: 'vercel-labs/agent-skills@react-best-practices', cat: 'web', installs: '185K', trust: 'verified-official', summary: 'React and Next.js performance, rendering, and architecture patterns.', url: 'https://skills.sh/vercel-labs/agent-skills/react-best-practices', tags: 'react nextjs frontend typescript' },
+    { name: 'Web Design Guidelines', spec: 'vercel-labs/agent-skills@web-design-guidelines', cat: 'design', installs: '142K', trust: 'verified-official', summary: 'Audit web interfaces for layout craft, contrast, typography, and accessibility.', url: 'https://skills.sh/vercel-labs/agent-skills/web-design-guidelines', tags: 'ui ux design a11y audit' },
+    { name: 'Frontend Design', spec: 'anthropics/skills@frontend-design', cat: 'design', installs: '160K', trust: 'verified-official', summary: 'Intentional typography, hierarchy, and non-generic web interface craft.', url: 'https://skills.sh/anthropics/skills/frontend-design', tags: 'frontend design ui css' },
+    { name: 'Insecure Defaults Audit', spec: 'trailofbits/skills@insecure-defaults', cat: 'security', installs: '48K', trust: 'verified-official', summary: 'Detect weak auth, open CORS, and unsafe default configurations.', url: 'https://skills.sh/trailofbits/skills/insecure-defaults', tags: 'security audit auth owasp hardening' },
+    { name: 'Static Analysis', spec: 'trailofbits/skills@static-analysis', cat: 'security', installs: '41K', trust: 'verified-official', summary: 'Automated static code scanning and taint analysis across repos.', url: 'https://skills.sh/trailofbits/skills/static-analysis', tags: 'security sast lint vulnerabilities' },
+    { name: 'Playwright E2E Testing', spec: 'microsoft/agent-skills@playwright-testing', cat: 'testing', installs: '76K', trust: 'verified-official', summary: 'Deterministic browser automation, visual checks, and E2E test gates.', url: 'https://skills.sh/microsoft/agent-skills/playwright-testing', tags: 'testing playwright e2e browser qa' },
+    { name: 'Cloudflare Workers Best Practices', spec: 'cloudflare/skills@workers-best-practices', cat: 'devops', installs: '54K', trust: 'verified-official', summary: 'Edge runtime safety, bindings, caching, and Worker hardening.', url: 'https://skills.sh/cloudflare/skills/workers-best-practices', tags: 'cloudflare workers deploy edge devops' },
+    { name: 'Postgres Best Practices', spec: 'supabase/agent-skills@postgres-best-practices', cat: 'backend', installs: '89K', trust: 'verified-official', summary: 'Indexing, RLS policy design, query tuning, and safe schema migrations.', url: 'https://skills.sh/supabase/agent-skills/postgres-best-practices', tags: 'postgres sql supabase rls database' },
+  ];
+  // Merge any live digest entries that point to skills.sh/<owner>/<repo>/<skill>
+  const skillMap = new Map(baseSkills.map((s) => [s.spec, s]));
+  records.forEach((r) => {
+    const rawUrl = r.el.dataset.sourceUrl || '';
+    const m = rawUrl.match(/^https:\/\/skills\.sh\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/);
+    if (m) {
+      const spec = m[1] + '/' + m[2] + '@' + m[3];
+      if (!skillMap.has(spec)) {
+        skillMap.set(spec, {
+          name: r.title || m[3],
+          spec,
+          cat: 'web',
+          installs: 'digest',
+          trust: 'digest-verified',
+          summary: (r.el.querySelector('.muted')?.textContent || 'Tracked in daily digest.').trim(),
+          url: rawUrl,
+          tags: r.text,
+        });
+      }
+    }
+  });
+  const allSkills = Array.from(skillMap.values());
+  let activeSkillCat = 'all';
+  const sanitizeShell = (q) => q.replace(/[^A-Za-z0-9_ .+-]+/g, ' ').trim().replace(/\s+/g, ' ').slice(0, 80);
+
+  const renderSkills = () => {
+    if (!skillList) return;
+    const rawQ = skillSearch?.value || '';
+    const cleanQ = sanitizeShell(rawQ);
+    if (skillFindCmd) {
+      skillFindCmd.textContent = cleanQ
+        ? 'npx skills find ' + (cleanQ.includes(' ') ? '"' + cleanQ + '"' : cleanQ)
+        : 'npx skills find';
+    }
+    const tokens = cleanQ.toLowerCase().split(' ').filter(Boolean);
+    const hits = allSkills.filter((s) => {
+      if (activeSkillCat !== 'all' && s.cat !== activeSkillCat) return false;
+      if (!tokens.length) return true;
+      const hay = (s.name + ' ' + s.spec + ' ' + s.cat + ' ' + s.summary + ' ' + s.tags).toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    });
+    skillList.textContent = '';
+    hits.forEach((s) => {
+      const card = document.createElement('article');
+      card.className = 'card digest-item';
+      const top = document.createElement('div');
+      top.className = 'card-top';
+      const title = document.createElement('strong');
+      title.textContent = s.name;
+      const badge = document.createElement('span');
+      badge.className = 'score-chip';
+      badge.textContent = s.installs;
+      top.append(title, badge);
+      const strip = document.createElement('div');
+      strip.className = 'compare-strip';
+      const pCat = document.createElement('span');
+      pCat.className = 'pill-tag rose';
+      pCat.textContent = s.cat;
+      const pTrust = document.createElement('span');
+      pTrust.className = 'pill-tag ok';
+      pTrust.textContent = s.trust;
+      strip.append(pCat, pTrust);
+      const desc = document.createElement('div');
+      desc.className = 'muted';
+      desc.textContent = s.summary;
+      const cmdLine = document.createElement('code');
+      cmdLine.className = 'skill-cmd';
+      const installCmd = 'npx skills add ' + s.spec;
+      cmdLine.textContent = installCmd;
+      const foot = document.createElement('div');
+      foot.className = 'card-foot';
+      const docLink = document.createElement('a');
+      docLink.className = 'original-source';
+      docLink.href = s.url;
+      docLink.target = '_blank';
+      docLink.rel = 'noopener noreferrer';
+      docLink.textContent = 'skills.sh';
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'mini-btn';
+      copyBtn.textContent = 'Copy install';
+      copyBtn.addEventListener('click', () => copyText(installCmd, copyBtn));
+      foot.append(docLink, copyBtn);
+      card.append(top, strip, desc, cmdLine, foot);
+      skillList.appendChild(card);
+    });
+    if (skillEmpty) skillEmpty.hidden = hits.length > 0;
+  };
+  skillSearch?.addEventListener('input', renderSkills);
+  skillCopyFind?.addEventListener('click', () => copyText(skillFindCmd?.textContent || 'npx skills find', skillCopyFind));
+  document.querySelectorAll('#skill-cats .facet-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      activeSkillCat = chip.getAttribute('data-skill-cat') || 'all';
+      document.querySelectorAll('#skill-cats .facet-chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      renderSkills();
+    });
+  });
+  renderSkills();
 
   // Global Cmd+K / Ctrl+K quick search palette (skills.sh pattern)
   const cmd = document.getElementById('cmd-palette');
