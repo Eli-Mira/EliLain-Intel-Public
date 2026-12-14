@@ -8,74 +8,141 @@
 <meta name="elilain-generated-at" content="{{ digest.generated_at }}">
 <style>
 :root{
+  color-scheme:light dark;
   --bg:#f8f7f4;
+  --surface:#ffffff;
+  --surface-soft:#f3f1ec;
   --stone:#e9e6df;
   --graphite:#1e2026;
   --graphite-2:#2a2e38;
   --text:#1a1c22;
-  --muted:#6b7280;
+  --muted:#646a76;
   --rose:#c86b7a;
-  --rose-soft:#f2e9eb;
+  --rose-strong:#a64657;
+  --rose-soft:#f6e8eb;
+  --ok:#166534;
+  --ok-soft:#e8f6ee;
   --border:#dfdad2;
-  --focus:#1a1c22;
+  --border-strong:#cbc4b9;
+  --focus:#a64657;
+  --shadow:0 1px 2px rgba(26,28,34,.04),0 8px 24px rgba(26,28,34,.04);
   --radius:14px;
-  --max:1200px;
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+  --max:1220px;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+html[data-theme="dark"]{
+  --bg:#0d0e13;
+  --surface:#151720;
+  --surface-soft:#1b1e2a;
+  --stone:#272b3a;
+  --graphite:#f3f4f7;
+  --graphite-2:#d9dde7;
+  --text:#f2f3f7;
+  --muted:#9aa1b2;
+  --rose:#e07b8c;
+  --rose-strong:#f09aa9;
+  --rose-soft:rgba(224,123,140,.14);
+  --ok:#6ee7b7;
+  --ok-soft:rgba(16,185,129,.14);
+  --border:#262a38;
+  --border-strong:#363c50;
+  --focus:#e07b8c;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 30px rgba(0,0,0,.28);
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased}
+html{font-size:100%}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.52;-webkit-font-smoothing:antialiased}
 a{color:var(--graphite);text-decoration:none}
 a:hover{text-decoration:underline}
-a.original-source{color:var(--rose);font-weight:600}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+a.original-source{color:var(--rose-strong);font-weight:600}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-header.top-nav{position:sticky;top:0;z-index:10;background:rgba(248,247,244,.85);backdrop-filter:saturate(120%) blur(8px);border-bottom:1px solid var(--border)}
-.nav-inner{max-width:var(--max);margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
-.brand{font-weight:700;letter-spacing:.2px}
-.nav-links{display:flex;gap:14px;font-size:14px;color:var(--muted)}
-.nav-links a{color:var(--muted)}
-.nav-links a[aria-current="page"]{color:var(--text);font-weight:600}
-main{max-width:var(--max);margin:0 auto;padding:24px 16px 64px}
-h1{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:24px 0 12px}
-.muted{color:var(--muted);font-size:14px}
+
+.skip{position:absolute;left:-999px;top:auto;opacity:0;pointer-events:none}
+.skip:focus{left:12px;top:12px;opacity:1;pointer-events:auto;background:var(--surface);color:var(--text);padding:10px 14px;border:1px solid var(--border-strong);border-radius:10px;z-index:120}
+
+header.top-nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(130%) blur(12px);border-bottom:1px solid var(--border)}
+.nav-inner{max-width:var(--max);margin:0 auto;padding:11px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:750;letter-spacing:-.02em;font-size:15px}
+.brand-dot{width:9px;height:9px;border-radius:999px;background:var(--rose);box-shadow:0 0 0 3px var(--rose-soft)}
+.nav-links{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--muted)}
+.nav-links a{color:var(--muted);padding:4px 2px;transition:color .2s var(--ease)}
+.nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--text);font-weight:600;text-decoration:none}
+.nav-tools{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmd-trigger,.theme-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;transition:border-color .2s var(--ease),transform .18s var(--ease)}
+.cmd-trigger:hover,.theme-btn:hover{border-color:var(--rose)}
+.cmd-trigger:active,.theme-btn:active{transform:scale(.98)}
+.kbd{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:6px;background:var(--surface-soft);border:1px solid var(--border);color:var(--muted)}
+
+main{max-width:var(--max);margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+.hero-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:10px}
+h1{font-size:clamp(24px,3.2vw,36px);line-height:1.15;letter-spacing:-.03em;margin:0}
+h2{font-size:clamp(19px,2.2vw,24px);letter-spacing:-.02em;margin:0 0 12px}
+.muted{color:var(--muted);font-size:13.5px}
+.meta-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 22px;color:var(--muted);font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--rose-soft);color:var(--rose-strong)}
+.pill-tag{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11.5px;padding:3px 8px;border-radius:8px;background:var(--surface-soft);border:1px solid var(--border);color:var(--text)}
+.pill-tag.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.pill-tag.rose{background:var(--rose-soft);border-color:transparent;color:var(--rose-strong)}
+
+/* skills.sh + replace.so structured card grid */
 .grid{display:grid;gap:16px}
 @media(min-width:900px){.grid{grid-template-columns:repeat(12,1fr)}}
-.card{grid-column:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.card{min-width:0;overflow-wrap:anywhere;grid-column:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);transition:border-color .22s var(--ease),transform .22s var(--ease)}
+.card:hover{border-color:var(--border-strong)}
 @media(min-width:900px){.card{grid-column:span 4}}
-.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--rose-soft);color:#7a3a46}
-.digest-item{border-left:3px solid var(--stone);padding-left:12px}
-.digest-item h3{margin:0 0 4px;font-size:18px}
-.fields{display:grid;grid-template-columns:1fr;gap:6px;font-size:14px}
-.field-label{font-weight:600;color:var(--muted);min-width:80px}
-.field-row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
-.meta-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0 20px;color:var(--muted);font-size:13px}
+.digest-item{display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--stone);padding-left:14px}
+.digest-item:hover{border-left-color:var(--rose)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card-title{font-size:16px;font-weight:700;letter-spacing:-.015em;margin:0}
+.score-chip{flex-shrink:0;font-family:var(--mono);font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surface-soft);border:1px solid var(--border);color:var(--text)}
+.compare-strip{display:flex;flex-wrap:wrap;gap:6px}
+.fields{display:grid;grid-template-columns:1fr;gap:6px;font-size:13.5px}
+.field-label{font-weight:600;color:var(--muted);min-width:64px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.field-row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:baseline}
+.card-foot{margin-top:auto;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap}
+.mini-btn{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:4px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font:inherit;font-size:12px;cursor:pointer;transition:border-color .2s var(--ease)}
+.mini-btn:hover{border-color:var(--rose)}
+
+/* skills.sh faceted filter rail & quick chips */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+.filters input,.filters select{min-width:0;max-width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:13.5px}
+.filters input{flex:1 1 240px}
+.facet-rail{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
+.facet-chip{min-height:32px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;transition:all .2s var(--ease)}
+.facet-chip[aria-pressed="true"],.facet-chip:hover{border-color:var(--rose);color:var(--rose-strong);background:var(--rose-soft)}
+
 .covers{display:grid;gap:12px}
 @media(min-width:900px){.covers{grid-template-columns:repeat(3,1fr)}}
-.source-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border)}
-.source-row:last-child{border-bottom:none}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.filters input,.filters select{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;font:inherit}
-.history table{width:100%;border-collapse:collapse;font-size:14px}
-.history th,.history td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--border)}
-.loading,.error,.empty{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--muted)}
-.error{color:#a33}
-section{margin-top:28px}
-.skip{position:absolute;left:-999px;top:auto}
-.skip:focus{left:12px;top:12px;background:#fff;padding:8px;border-radius:8px;z-index:100}
+.history table{width:100%;border-collapse:collapse;font-size:13.5px}
+.history th,.history td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--border)}
+.loading,.error,.empty{display:flex;align-items:center;justify-content:center;padding:36px;color:var(--muted)}
+.error{color:#b4233c}
+section{margin-top:34px}
+footer{max-width:var(--max);margin:0 auto;padding:0 16px 36px;overflow-wrap:anywhere}
+
+/* Progressive-disclosure detail drawer + Cmd+K modal */
+.drawer-backdrop,.cmd-backdrop{position:fixed;inset:0;z-index:90;background:rgba(10,12,18,.52);backdrop-filter:blur(4px);display:flex;justify-content:flex-end}
+.cmd-backdrop{justify-content:center;align-items:flex-start;padding:min(12vh,96px) 16px 24px}
+.drawer-backdrop[hidden],.cmd-backdrop[hidden]{display:none}
+.drawer-panel{width:min(480px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border);padding:22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;box-shadow:-12px 0 36px rgba(0,0,0,.22)}
+.cmd-box{width:min(640px,100%);background:var(--surface);border:1px solid var(--border-strong);border-radius:16px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.34)}
+.cmd-input{width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:inherit;font-size:15px}
+.cmd-results{max-height:360px;overflow-y:auto;padding:8px}
+.cmd-row{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.cmd-row:hover,.cmd-row:focus-visible{background:var(--surface-soft)}
+
 @media(max-width:480px){.meta-bar{flex-direction:column;align-items:flex-start}}
-/* 200% zoom friendliness */
-html{font-size:100%}
-.card{min-width:0;overflow-wrap:anywhere}
-main,footer{overflow-wrap:anywhere}
-.nav-links{flex-wrap:wrap}
-.filters input,.filters select{min-width:0;max-width:100%}
 </style>
 </head>
 <body>
 <a href="#main" class="skip">Skip to content</a>
 <header class="top-nav" role="banner">
   <div class="nav-inner">
-    <div class="brand">EliLain Intel</div>
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span><span>EliLain Intel</span></div>
     <nav class="nav-links" aria-label="Primary">
       <a href="#daily-digest" aria-current="page">Daily Digest</a>
       <a href="#discoveries">Discoveries</a>
@@ -83,16 +150,24 @@ main,footer{overflow-wrap:anywhere}
       <a href="#public-scope">Public Scope</a>
       <a href="#report-history">History</a>
     </nav>
-    <div class="muted" style="margin-left:auto;font-size:12px">Report {{ digest.report_date }}</div>
+    <div class="nav-tools">
+      <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick search">
+        <span>Quick find</span><span class="kbd">Ctrl K</span>
+      </button>
+      <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle light and dark theme">Theme</button>
+      <div class="muted" style="font-size:12px">Report {{ digest.report_date }}</div>
+    </div>
   </div>
 </header>
 
 <main id="main">
-<h1>Daily Digest <span class="muted">— {{ digest.report_date }}</span></h1>
+<div class="hero-head">
+  <h1>Daily Digest <span class="muted">— {{ digest.report_date }}</span></h1>
+  <div class="badge">Public selection</div>
+</div>
 <div class="meta-bar">
   <div>Generated <time datetime="{{ digest.generated_at }}">{{ digest.generated_at }}</time></div>
   <div>Sources {{ digest.sources|length }} · Items {{ digest.entries|length }}</div>
-  <div class="badge">Public selection</div>
 </div>
 
 <section id="daily-digest" aria-label="Daily digest">
@@ -101,24 +176,44 @@ main,footer{overflow-wrap:anywhere}
       {% for item in digest.entries %}
       <article class="card digest-item"
         data-id="{{ item.id }}"
+        data-name="{{ item.name }}"
+        data-category="{{ item.category }}"
+        data-free="{{ item.free.status }}"
+        data-api="{{ item.api.status }}"
+        data-verified="{{ item.link_verification.status }}"
         data-source="{{ item.source_id }}"
         data-source-url="{{ item.source_url }}"
         data-verified-at="{{ item.link_verification.checked_at }}"
         data-observed-at="{{ item.observed_at }}">
-        <div class="field-row"><div class="field-label">Name</div><div>{{ item.name }}</div></div>
-        <div class="field-row"><div class="field-label">What</div><div>{{ item.what }}</div></div>
-        <div class="field-row"><div class="field-label">Why</div><div>{{ item.why|default('unknown') }}</div></div>
-        <div class="field-row"><div class="field-label">Free?</div><div>{{ item.free.status }}{% if item.free.detail %} — {{ item.free.detail }}{% endif %}</div></div>
-        <div class="field-row"><div class="field-label">API?</div><div>{{ item.api.status }}{% if item.api.detail %} — {{ item.api.detail }}{% endif %}</div></div>
-        <div class="field-row"><div class="field-label">Source</div><div><a class="original-source" href="{{ item.source_url }}" rel="noopener noreferrer" target="_blank">original link</a></div></div>
-        <div class="muted" style="margin-top:10px;font-size:12px">
-          Category {{ item.category }} · Score {{ item.score }} · Verified {{ item.link_verification.status }}
+        <div class="card-top">
+          <h3 class="card-title">{{ item.name }}</h3>
+          <span class="score-chip">{{ item.score }}</span>
+        </div>
+        <div class="compare-strip">
+          <span class="pill-tag rose">{{ item.category }}</span>
+          <span class="pill-tag{% if item.free.status in ['yes','free','open-source'] %} ok{% endif %}">Free: {{ item.free.status }}</span>
+          <span class="pill-tag{% if item.api.status in ['yes','available'] %} ok{% endif %}">API: {{ item.api.status }}</span>
+        </div>
+        <div class="fields">
+          <div class="field-row"><div class="field-label">Name</div><div>{{ item.name }}</div></div>
+          <div class="field-row"><div class="field-label">What</div><div>{{ item.what }}</div></div>
+          <div class="field-row"><div class="field-label">Why</div><div>{{ item.why|default('unknown') }}</div></div>
+          <div class="field-row"><div class="field-label">Free?</div><div>{{ item.free.status }}{% if item.free.detail %} — {{ item.free.detail }}{% endif %}</div></div>
+          <div class="field-row"><div class="field-label">API?</div><div>{{ item.api.status }}{% if item.api.detail %} — {{ item.api.detail }}{% endif %}</div></div>
+          <div class="field-row"><div class="field-label">Source</div><div><a class="original-source" href="{{ item.source_url }}" rel="noopener noreferrer" target="_blank">original link</a></div></div>
         </div>
         {% if item.scoring_breakdown %}
-        <details style="margin-top:8px"><summary>Explainable score</summary>
-          <pre style="white-space:pre-wrap;font:inherit">{{ item.scoring_breakdown }}</pre>
+        <details style="margin-top:4px"><summary class="muted" style="cursor:pointer">Explainable score</summary>
+          <pre style="white-space:pre-wrap;font-family:var(--mono);font-size:12px;margin:6px 0 0">{{ item.scoring_breakdown }}</pre>
         </details>
         {% endif %}
+        <div class="card-foot">
+          <span class="muted">Category {{ item.category }} · Score {{ item.score }} · Verified {{ item.link_verification.status }}</span>
+          <div class="card-actions">
+            <button type="button" class="mini-btn" data-copy-url="{{ item.source_url }}">Copy URL</button>
+            <button type="button" class="mini-btn" data-inspect="{{ item.id }}">Inspect</button>
+          </div>
+        </div>
       </article>
       {% endfor %}
     {% else %}
@@ -130,17 +225,37 @@ main,footer{overflow-wrap:anywhere}
 <section id="discoveries" aria-label="Discoveries">
   <h2>Discoveries</h2>
   <div class="filters" role="search" aria-label="Filter discoveries">
-    <input type="search" id="discovery-search" placeholder="Search name, what, why" aria-controls="discovery-list">
+    <input type="search" id="discovery-search" placeholder="Search name, what, why (Ctrl+K)" aria-controls="discovery-list">
     <select id="discovery-category" aria-controls="discovery-list"><option value="">All categories</option></select>
     <select id="discovery-source" aria-controls="discovery-list"><option value="">All sources</option></select>
+  </div>
+  <div class="facet-rail" id="facet-rail" aria-label="Quick filters">
+    <button type="button" class="facet-chip" data-facet="free" aria-pressed="false">Free / Open-source</button>
+    <button type="button" class="facet-chip" data-facet="api" aria-pressed="false">Has API</button>
+    <button type="button" class="facet-chip" data-facet="verified" aria-pressed="false">Verified link</button>
   </div>
   <noscript><p class="muted">Filters require JavaScript. All items shown below.</p></noscript>
   <div id="discovery-empty" class="empty" hidden>No discoveries match filters.</div>
   <div class="grid" id="discovery-list">
     {% for item in digest.entries %}
-    <article class="card digest-item" data-id="{{ item.id }}" data-category="{{ item.category }}" data-source="{{ item.source_id }}">
-      <strong>{{ item.name }}</strong>
+    <article class="card digest-item"
+      data-id="{{ item.id }}"
+      data-category="{{ item.category }}"
+      data-source="{{ item.source_id }}"
+      data-free="{{ item.free.status }}"
+      data-api="{{ item.api.status }}"
+      data-verified="{{ item.link_verification.status }}"
+      data-source-url="{{ item.source_url }}">
+      <div class="card-top">
+        <strong>{{ item.name }}</strong>
+        <span class="score-chip">{{ item.score }}</span>
+      </div>
       <div class="muted">{{ item.what }}</div>
+      <div class="compare-strip">
+        <span class="pill-tag rose">{{ item.category }}</span>
+        <span class="pill-tag">Free: {{ item.free.status }}</span>
+        <span class="pill-tag">API: {{ item.api.status }}</span>
+      </div>
     </article>
     {% endfor %}
   </div>
@@ -151,10 +266,10 @@ main,footer{overflow-wrap:anywhere}
   <div class="covers">
     {% for s in digest.sources %}
     <div class="card">
-      <div style="display:flex;justify-content:space-between"><strong>{{ s.name }}</strong><span class="muted">{{ s.adapter }}</span></div>
-      <div class="muted">Enabled: {{ s.enabled }} · ID: {{ s.id }}</div>
+      <div style="display:flex;justify-content:space-between;gap:8px"><strong>{{ s.name }}</strong><span class="pill-tag">{{ s.adapter }}</span></div>
+      <div class="muted" style="margin-top:6px">Enabled: {{ s.enabled }} · ID: {{ s.id }}</div>
       {% if s.status is defined %}
-      <div class="muted">Status: {{ s.status }} · Checked: {{ s.checked_at or 'N/A' }} · Count: {{ s.count or 0 }} {% if s.error_code %}· Error: {{ s.error_code }}{% endif %}</div>
+      <div class="muted" style="margin-top:4px">Status: {{ s.status }} · Checked: {{ s.checked_at or 'N/A' }} · Count: {{ s.count or 0 }} {% if s.error_code %}· Error: {{ s.error_code }}{% endif %}</div>
       {% endif %}
     </div>
     {% else %}
@@ -192,42 +307,208 @@ main,footer{overflow-wrap:anywhere}
   <p class="muted">Fresh public-source snapshot · Generated at {{ digest.generated_at }}</p>
 </footer>
 
+<div class="drawer-backdrop" id="detail-drawer" hidden role="dialog" aria-modal="true" aria-label="Item details">
+  <div class="drawer-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <strong id="drawer-title" style="font-size:18px"></strong>
+      <button type="button" class="mini-btn" id="drawer-close">Close</button>
+    </div>
+    <div id="drawer-body" class="fields"></div>
+  </div>
+</div>
+
+<div class="cmd-backdrop" id="cmd-palette" hidden role="dialog" aria-modal="true" aria-label="Quick find">
+  <div class="cmd-box">
+    <input type="search" class="cmd-input" id="cmd-input" placeholder="Jump to any discovery, category, or source...">
+    <div class="cmd-results" id="cmd-results"></div>
+  </div>
+</div>
+
 <script>
 (() => {
   'use strict';
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('theme-toggle');
+  try {
+    const saved = localStorage.getItem('elilain_digest_theme');
+    if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
+  } catch {}
+  themeBtn?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('elilain_digest_theme', next); } catch {}
+  });
+
+  // One-click copy URL micro-interaction
+  document.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest?.('[data-copy-url]');
+    if (!btn) return;
+    const url = btn.getAttribute('data-copy-url') || '';
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      const orig = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    } catch {}
+  });
+
+  // Progressive-disclosure slide-over detail drawer
+  const drawer = document.getElementById('detail-drawer');
+  const drawerTitle = document.getElementById('drawer-title');
+  const drawerBody = document.getElementById('drawer-body');
+  const closeDrawer = () => { if (drawer) drawer.hidden = true; };
+  document.getElementById('drawer-close')?.addEventListener('click', closeDrawer);
+  drawer?.addEventListener('click', (ev) => { if (ev.target === drawer) closeDrawer(); });
+
+  const openInspect = (id) => {
+    const card = document.querySelector('#daily-digest .digest-item[data-id="' + CSS.escape(id) + '"]');
+    if (!card || !drawer || !drawerTitle || !drawerBody) return;
+    drawerTitle.textContent = card.dataset.name || id;
+    drawerBody.textContent = '';
+    const rows = [
+      ['Source ID', card.dataset.source || ''],
+      ['Category', card.dataset.category || ''],
+      ['Free', card.dataset.free || ''],
+      ['API', card.dataset.api || ''],
+      ['Verified', (card.dataset.verified || '') + ' (' + (card.dataset.verifiedAt || '') + ')'],
+      ['Observed', card.dataset.observedAt || ''],
+    ];
+    rows.forEach(([k, v]) => {
+      const r = document.createElement('div');
+      r.className = 'field-row';
+      const l = document.createElement('div');
+      l.className = 'field-label';
+      l.textContent = k;
+      const val = document.createElement('div');
+      val.textContent = v;
+      r.append(l, val);
+      drawerBody.appendChild(r);
+    });
+    const link = document.createElement('a');
+    link.className = 'original-source';
+    link.href = card.dataset.sourceUrl || '#';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Open verified original source';
+    drawerBody.appendChild(link);
+    drawer.hidden = false;
+  };
+
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target.closest?.('[data-inspect]');
+    if (btn) openInspect(btn.getAttribute('data-inspect') || '');
+  });
+
+  // Discoveries search + faceted quick filters
   const list = document.getElementById('discovery-list');
-  if(!list) return;
+  if (!list) return;
   const items = Array.from(list.querySelectorAll('.digest-item'));
   const search = document.getElementById('discovery-search');
   const cat = document.getElementById('discovery-category');
   const src = document.getElementById('discovery-source');
   const empty = document.getElementById('discovery-empty');
-  const records = items.map(el => ({
+  const facets = { free: false, api: false, verified: false };
+
+  const records = items.map((el) => ({
     el,
-    text: el.innerText.toLowerCase(),
-    category: el.dataset.category||'',
-    source: el.dataset.source||''
+    id: el.dataset.id || '',
+    title: (el.querySelector('strong')?.textContent || '').trim(),
+    text: (el.textContent || '').toLowerCase(),
+    category: el.dataset.category || '',
+    source: el.dataset.source || '',
+    free: (el.dataset.free || '').toLowerCase(),
+    api: (el.dataset.api || '').toLowerCase(),
+    verified: (el.dataset.verified || '').toLowerCase(),
   }));
+
   const fill = (sel, vals) => {
-    const set = Array.from(new Set(vals.filter(Boolean))).sort();
-    set.forEach(v => { const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
-  };
-  fill(cat, records.map(r=>r.category));
-  fill(src, records.map(r=>r.source));
-  const apply = () => {
-    const t=(search.value||'').toLowerCase();
-    let vis=0;
-    records.forEach(r=>{
-      const ok = r.text.includes(t) && (!cat.value || r.category===cat.value) && (!src.value || r.source===src.value);
-      r.el.hidden=!ok;
-      if(ok) vis++;
+    if (!sel) return;
+    Array.from(new Set(vals.filter(Boolean))).sort().forEach((v) => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = v;
+      sel.appendChild(o);
     });
-    if(empty){ empty.hidden = vis>0 || records.length===0; }
   };
+  fill(cat, records.map((r) => r.category));
+  fill(src, records.map((r) => r.source));
+
+  const apply = () => {
+    const t = (search?.value || '').trim().toLowerCase();
+    let vis = 0;
+    records.forEach((r) => {
+      const okText = !t || r.text.includes(t);
+      const okCat = !cat?.value || r.category === cat.value;
+      const okSrc = !src?.value || r.source === src.value;
+      const okFree = !facets.free || ['yes', 'free', 'open-source'].includes(r.free);
+      const okApi = !facets.api || ['yes', 'available'].includes(r.api);
+      const okVer = !facets.verified || r.verified === 'verified';
+      const ok = okText && okCat && okSrc && okFree && okApi && okVer;
+      r.el.hidden = !ok;
+      if (ok) vis += 1;
+    });
+    if (empty) empty.hidden = vis > 0 || records.length === 0;
+  };
+
   search?.addEventListener('input', apply);
   cat?.addEventListener('change', apply);
   src?.addEventListener('change', apply);
+  document.querySelectorAll('#facet-rail .facet-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const key = chip.getAttribute('data-facet');
+      if (!key || !(key in facets)) return;
+      facets[key] = !facets[key];
+      chip.setAttribute('aria-pressed', String(facets[key]));
+      apply();
+    });
+  });
   apply();
+
+  // Global Cmd+K / Ctrl+K quick search palette (skills.sh pattern)
+  const cmd = document.getElementById('cmd-palette');
+  const cmdInput = document.getElementById('cmd-input');
+  const cmdResults = document.getElementById('cmd-results');
+  const renderCmd = () => {
+    if (!cmdResults) return;
+    const q = (cmdInput?.value || '').trim().toLowerCase();
+    cmdResults.textContent = '';
+    const hits = records.filter((r) => !q || r.text.includes(q)).slice(0, 12);
+    hits.forEach((r) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cmd-row';
+      const left = document.createElement('span');
+      left.textContent = r.title || r.id;
+      const right = document.createElement('span');
+      right.className = 'pill-tag';
+      right.textContent = r.category || r.source;
+      b.append(left, right);
+      b.addEventListener('click', () => {
+        if (cmd) cmd.hidden = true;
+        openInspect(r.id);
+      });
+      cmdResults.appendChild(b);
+    });
+  };
+  const openCmd = () => {
+    if (!cmd) return;
+    cmd.hidden = false;
+    if (cmdInput) { cmdInput.value = ''; cmdInput.focus(); }
+    renderCmd();
+  };
+  document.getElementById('cmd-open')?.addEventListener('click', openCmd);
+  cmdInput?.addEventListener('input', renderCmd);
+  cmd?.addEventListener('click', (ev) => { if (ev.target === cmd) cmd.hidden = true; });
+  document.addEventListener('keydown', (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+      ev.preventDefault();
+      openCmd();
+    } else if (ev.key === 'Escape') {
+      if (cmd && !cmd.hidden) cmd.hidden = true;
+      else closeDrawer();
+    }
+  });
 })();
 </script>
 </body>
