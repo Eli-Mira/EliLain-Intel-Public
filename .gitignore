@@ -51,3 +51,12 @@ secrets.*
 *.pem
 *.key
 node_modules/
+
+# Multi-model loop local state
+.ai-loop/
+
+
+# Rust build artifacts & local venv
+rust/intel-fetch/target/
+.venv/
+
